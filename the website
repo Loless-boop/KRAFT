@@ -317,7 +317,7 @@
         total += itemTotal;
 
         const cartItem = document.createElement("div");
-        cardItem.className = "cart-item";
+        cartItem.className = "cart-item";
         cartItem.innerHTML = `
           <div class="cart-item-info">
             <strong>${product.name}</strong><br>
