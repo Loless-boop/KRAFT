@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kraft - E-handel</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f4f6f8;
+      color: #333;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background-color: #1a1a2e;
+      color: #ffffff;
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      letter-spacing: 1px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .admin-panel, .cart-panel {
+      background-color: #ffffff;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 2rem;
+    }
+
+    .admin-panel h2, .cart-panel h2 {
+      margin-bottom: 1rem;
+      font-size: 1.2rem;
+      color: #1a1a2e;
+    }
+
+    .form-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"], input[type="number"] {
+      padding: 0.6rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    button {
+      background-color: #0f3460;
+      color: white;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: #e94560;
+    }
+
+    .reset-btn {
+      background-color: #666;
+      margin-top: 10px;
+    }
+
+    .reset-btn:hover {
+      background-color: #333;
+    }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .product-card {
+      background-color: #ffffff;
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .product-title {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .product-price {
+      font-size: 1.1rem;
+      color: #e94560;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .product-stock {
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 1rem;
+    }
+
+    .stock-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .btn-small {
+      padding: 0.2rem 0.6rem;
+      font-size: 0.9rem;
+    }
+
+    .add-cart-btn {
+      width: 100%;
+      background-color: #16213e;
+      margin-bottom: 8px;
+    }
+
+    .delete-btn {
+      width: 100%;
+      background-color: #cc0000;
+      font-size: 0.8rem;
+    }
+
+    .delete-btn:hover {
+      background-color: #990000;
+    }
+
+    /* Kundvagnsstilar */
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .cart-item-info {
+      flex: 1;
+    }
+
+    .cart-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cart-total {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-top: 1rem;
+      text-align: right;
+    }
+
+    .checkout-btn {
+      width: 100%;
+      background-color: #28a745;
+      margin-top: 1rem;
+      padding: 0.8rem;
+    }
+
+    .checkout-btn:hover {
+      background-color: #218838;
+    }
+
+    .empty-cart-msg {
+      color: #888;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>KRAFT</h1>
+    <p>Din webbutik online</p>
+  </header>
+
+  <div class="container">
+    
+    <!-- Vänsterkolumn: Admin & Produkter -->
+    <main>
+      <section class="admin-panel">
+        <h2>Lägg till ny vara</h2>
+        <form id="add-product-form" class="form-group">
+          <input type="text" id="name" placeholder="Produktnamn" required>
+          <input type="number" id="price" placeholder="Pris (kr)" min="0" step="0.01" required>
+          <input type="number" id="stock" placeholder="Antal i lager" min="0" required>
+          <button type="submit">Lägg till vara</button>
+        </form>
+        <button class="reset-btn" onclick="resetToDefault()">Återställ standardprodukter</button>
+      </section>
+
+      <h2>Våra Varor</h2>
+      <div class="product-grid" id="product-grid">
+        <!-- Produkterna visas här dynamiskt -->
+      </div>
+    </main>
+
+    <!-- Högerkolumn: Kundvagn -->
+    <aside>
+      <section class="cart-panel">
+        <h2>Kundvagn</h2>
+        <div id="cart-items">
+          <!-- Kundvagnsartiklar visas här dynamiskt -->
+        </div>
+        <div class="cart-total">
+          Totalt: <span id="cart-total-price">0</span> kr
+        </div>
+        <button class="checkout-btn" onclick="checkout()">Slutför köp</button>
+      </section>
+    </aside>
+
+  </div>
+
+  <script>
+    const defaultProducts = [
+      { id: 1, name: "KRAFT Träningsband", price: 199, stock: 15 },
+      { id: 2, name: "KRAFT Sportflaska", price: 89, stock: 30 },
+      { id: 3, name: "KRAFT Proteinpulver", price: 299, stock: 8 }
+    ];
+
+    let products = JSON.parse(localStorage.getItem("kraft_products")) || defaultProducts;
+    let cart = JSON.parse(localStorage.getItem("kraft_cart")) || [];
+
+    const productGrid = document.getElementById("product-grid");
+    const cartItemsContainer = document.getElementById("cart-items");
+    const cartTotalPrice = document.getElementById("cart-total-price");
+    const addProductForm = document.getElementById("add-product-form");
+
+    function saveToLocalStorage() {
+      localStorage.setItem("kraft_products", JSON.stringify(products));
+      localStorage.setItem("kraft_cart", JSON.stringify(cart));
+    }
+
+    function renderProducts() {
+      productGrid.innerHTML = "";
+
+      products.forEach(product => {
+        const card = document.createElement("div");
+        card.className = "product-card";
+
+        card.innerHTML = `
+          <div>
+            <h3 class="product-title">${product.name}</h3>
+            <p class="product-price">${product.price} kr</p>
+            <p class="product-stock">I lager: <strong>${product.stock}</strong> st</p>
+            
+            <div class="stock-controls">
+              <label>Ändra lager:</label>
+              <button class="btn-small" onclick="updateStock(${product.id}, -1)">-</button>
+              <button class="btn-small" onclick="updateStock(${product.id}, 1)">+</button>
+            </div>
+          </div>
+          
+          <div>
+            <button class="add-cart-btn" onclick="addToCart(${product.id})">Lägg i kundvagn</button>
+            <button class="delete-btn" onclick="deleteProduct(${product.id})">Ta bort vara</button>
+          </div>
+        `;
+
+        productGrid.appendChild(card);
+      });
+    }
+
+    function renderCart() {
+      cartItemsContainer.innerHTML = "";
+      let total = 0;
+
+      if (cart.length === 0) {
+        cartItemsContainer.innerHTML = `<p class="empty-cart-msg">Kundvagnen är tom.</p>`;
+        cartTotalPrice.textContent = "0";
+        return;
+      }
+
+      cart.forEach(item => {
+        const product = products.find(p => p.id === item.id);
+        if (!product) return;
+
+        const itemTotal = product.price * item.quantity;
+        total += itemTotal;
+
+        const cartItem = document.createElement("div");
+        cardItem.className = "cart-item";
+        cartItem.innerHTML = `
+          <div class="cart-item-info">
+            <strong>${product.name}</strong><br>
+            <small>${product.price} kr / st</small>
+          </div>
+          <div class="cart-controls">
+            <button class="btn-small" onclick="updateCartQuantity(${item.id}, -1)">-</button>
+            <span>${item.quantity}</span>
+            <button class="btn-small" onclick="updateCartQuantity(${item.id}, 1)">+</button>
+          </div>
+        `;
+        cartItemsContainer.appendChild(cartItem);
+      });
+
+      cartTotalPrice.textContent = total.toFixed(2);
+    }
+
+    function updateStock(id, change) {
+      const product = products.find(p => p.id === id);
+      if (product) {
+        if (product.stock + change >= 0) {
+          product.stock += change;
+          saveToLocalStorage();
+          renderProducts();
+        }
+      }
+    }
+
+    function addToCart(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+
+      const cartItem = cart.find(item => item.id === id);
+      const currentCartQty = cartItem ? cartItem.quantity : 0;
+
+      if (product.stock > currentCartQty) {
+        if (cartItem) {
+          cartItem.quantity += 1;
+        } else {
+          cart.push({ id: id, quantity: 1 });
+        }
+        saveToLocalStorage();
+        renderCart();
+      } else {
+        alert("Det finns inte tillräckligt många varor i lager!");
+      }
+    }
+
+    function updateCartQuantity(id, change) {
+      const cartItem = cart.find(item => item.id === id);
+      const product = products.find(p => p.id === id);
+      if (!cartItem || !product) return;
+
+      if (change > 0 && cartItem.quantity >= product.stock) {
+        alert("Du kan inte lägga till fler än vad som finns i lager!");
+        return;
+      }
+
+      cartItem.quantity += change;
+
+      if (cartItem.quantity <= 0) {
+        cart = cart.filter(item => item.id !== id);
+      }
+
+      saveToLocalStorage();
+      renderCart();
+    }
+
+    function checkout() {
+      if (cart.length === 0) {
+        alert("Din kundvagn är tom!");
+        return;
+      }
+
+      cart.forEach(cartItem => {
+        const product = products.find(p => p.id === cartItem.id);
+        if (product) {
+          product.stock -= cartItem.quantity;
+        }
+      });
+
+      cart = [];
+      saveToLocalStorage();
+      renderProducts();
+      renderCart();
+      alert("Tack för ditt köp! Ordern har behandlats.");
+    }
+
+    function deleteProduct(id) {
+      products = products.filter(p => p.id !== id);
+      cart = cart.filter(item => item.id !== id);
+      saveToLocalStorage();
+      renderProducts();
+      renderCart();
+    }
+
+    addProductForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value;
+      const price = parseFloat(document.getElementById("price").value);
+      const stock = parseInt(document.getElementById("stock").value);
+
+      const newProduct = {
+        id: Date.now(),
+        name: name,
+        price: price,
+        stock: stock
+      };
+
+      products.push(newProduct);
+      saveToLocalStorage();
+      renderProducts();
+
+      addProductForm.reset();
+    });
+
+    function resetToDefault() {
+      if (confirm("Vill du återställa alla produkter och rensa kundvagnen?")) {
+        products = [...defaultProducts];
+        cart = [];
+        saveToLocalStorage();
+        renderProducts();
+        renderCart();
+      }
+    }
+
+    renderProducts();
+    renderCart();
+  </script>
+
+</body>
+</html>
